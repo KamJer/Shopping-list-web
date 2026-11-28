@@ -25,8 +25,7 @@ export class ConfirmService {
     componentRef.instance.cancelText = cancelText ?? '';
 
     this.appRef.attachView(componentRef.hostView);
-    const domElement = (componentRef.hostView as any).root as HTMLElement;
-    document.body.appendChild(domElement);
+    document.body.appendChild(componentRef.location.nativeElement);
 
     this.componentRef = componentRef;
 

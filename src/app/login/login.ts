@@ -77,14 +77,14 @@ export class Login {
       password: this.password
     };
 
-    /** `POST /user/register` — to samo DTO co logowanie; odpowiedź z tokenami jak `/user/log`. */
-    this.http.post<TokenDto>('/user/register', data, { context: this.credentialsContext }).subscribe({
-      next: (response) => {
-        void this.tryFinishLogin(this.username, response).then(ok => {
-          if (!ok) {
-            this.notify.show(Messages.auth.registerNoTokens, 'error');
-          }
-        });
+    /**
+     * `POST /user/register` — zakłada konto i zawsze zwraca sukces (bez tokenów),
+     * więc nie ujawnia, czy nazwa użytkownika jest zajęta. Po rejestracji logujemy
+     * się osobno (jeśli nazwa była zajęta, logowanie zwróci ogólny błąd).
+     */
+    this.http.post('/user/register', data, { context: this.credentialsContext }).subscribe({
+      next: () => {
+        this.onLogin();
       },
       error: () => {
         this.notify.show(Messages.auth.registerFailed, 'error');
