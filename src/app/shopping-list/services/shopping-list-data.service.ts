@@ -163,16 +163,16 @@ export class ShoppingListDataService {
     amount: number;
     existing: ShoppingItem | null;
   }): void {
-    const cats = this.state.categories();
-    const cat = cats[params.categoryIndex];
-    if (!cat) {
-      return;
-    }
-    const userName = this.tokenService.getUserName();
-    const key = this.state.getCategoryKeyForItem(cat);
     const existing = params.existing;
 
     if (existing) {
+      const cats = this.state.categories();
+      const cat = cats[params.categoryIndex];
+      if (!cat) {
+        return;
+      }
+      const userName = this.tokenService.getUserName();
+      const key = this.state.getCategoryKeyForItem(cat);
       const updated = {
         ...existing,
         itemName: params.name.trim(),
@@ -186,20 +186,15 @@ export class ShoppingListDataService {
       return;
     }
 
-    const item: ShoppingItem = {
-      shoppingItemId: 0,
-      itemCategoryId: key,
-      itemAmountTypeId: params.amountTypeId,
-      itemName: params.name.trim(),
-      amount: params.amount,
-      bought: false,
-      sendToBought: false,
-      deleted: false,
-      savedTime: new Date(),
-      localId: --this.nextClientId
-    };
-    this.state.shoppingItems.update(items => [...items, item]);
-    this.ws.sendPutShoppingItem(item, userName);
+    // Nowy przedmiot — najpierw próba scalenia z istniejącym o tej samej
+    // znormalizowanej nazwie i typie miary (reguła mergeOrAddShoppingItem,
+    // wcześniej używana wyłącznie przy dodawaniu z przepisu).
+    this.mergeOrAddShoppingItem({
+      categoryIndex: params.categoryIndex,
+      amountTypeId: params.amountTypeId,
+      name: params.name,
+      amount: params.amount
+    });
   }
 
   mergeOrAddShoppingItem(params: {
