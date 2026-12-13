@@ -48,7 +48,7 @@ export class RecipesService {
   }
 
   getByTags(tags: string[], pageable: Pageable): Observable<PageResult<RecipeDto>> {
-    const url = `${this.baseUrl}/tag`;
+    const url = `${this.baseUrl}/tag/required`;
     return this.http
       .post<unknown>(url, tags, { params: this.toHttpParams(pageable) })
       .pipe(map(res => adaptRecipePageResult(res)));

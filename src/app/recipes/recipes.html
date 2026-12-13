@@ -40,7 +40,7 @@
           <label class="filter-label" for="tags-text">Tagi (oddziel przecinkami)</label>
           <input id="tags-text" class="filter-input" type="text" [ngModel]="tagsText()" (ngModelChange)="tagsText.set($event)" placeholder="np. wege, szybkie" />
           <p class="filter-hint">
-            POST: <code>/recipe/tag</code> + body <code>Set&lt;String&gt;</code>
+            POST: <code>/recipe/tag/required</code> + body <code>Set&lt;String&gt;</code> — przepis musi mieć <em>wszystkie</em> podane tagi (AND)
           </p>
         </div>
       }
