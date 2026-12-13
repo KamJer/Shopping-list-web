@@ -35,14 +35,63 @@
         @for (tag of tags(); track tag) {
           <li class="admin-row">
             <span class="tag-name">{{ tag }}</span>
-            <button
-              type="button"
-              class="action-btn action-btn--danger"
-              (click)="confirmDelete(tag)"
-            >Usuń</button>
+            <div class="row-actions">
+              <button
+                type="button"
+                class="icon-btn"
+                aria-label="Edytuj tag"
+                (click)="openEditTagDialog(tag)"
+              >✎</button>
+              <button
+                type="button"
+                class="action-btn action-btn--danger"
+                (click)="confirmDelete(tag)"
+              >Usuń</button>
+            </div>
           </li>
         }
       </ul>
     }
   </div>
 </div>
+
+@if (editDialogOpen()) {
+  <div
+    class="dialog-backdrop"
+    (click)="closeEditTagDialog()"
+    role="presentation"
+  >
+    <div
+      class="dialog-panel"
+      (click)="$event.stopPropagation()"
+      role="dialog"
+      aria-labelledby="tag-dialog-title"
+    >
+      <h3 id="tag-dialog-title" class="dialog-title">Edytuj tag</h3>
+      <label class="dialog-label" for="tag-name-input">Nazwa</label>
+      <input
+        id="tag-name-input"
+        class="dialog-input"
+        type="text"
+        [ngModel]="editTagName()"
+        (ngModelChange)="editTagName.set($event)"
+        (keydown.enter)="confirmEditTag()"
+        autocomplete="off"
+        [appFocus]="editDialogOpen()"
+      />
+      <div class="dialog-actions">
+        <button
+          type="button"
+          class="dialog-btn dialog-btn--secondary"
+          (click)="closeEditTagDialog()"
+        >Anuluj</button>
+        <button
+          type="button"
+          class="dialog-btn dialog-btn--primary"
+          (click)="confirmEditTag()"
+          [disabled]="!editTagName().trim() || isEditing()"
+        >Zapisz</button>
+      </div>
+    </div>
+  </div>
+}

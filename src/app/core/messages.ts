@@ -53,6 +53,8 @@ export const Messages = {
     tagsLoadFailed: 'Nie udało się pobrać listy tagów',
     tagCreated: 'Tag został dodany',
     tagCreateFailed: 'Nie udało się dodać tagu',
+    tagUpdated: 'Tag został zaktualizowany',
+    tagUpdateFailed: 'Nie udało się zaktualizować tagu',
     tagDeleteConfirm: 'Usunąć tag "{tag}"?',
     tagDeleted: 'Tag został usunięty',
     tagDeleteFailed: 'Nie udało się usunąć tagu'
