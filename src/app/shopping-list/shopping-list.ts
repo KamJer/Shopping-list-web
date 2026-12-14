@@ -1,4 +1,4 @@
-import { Component, HostListener, inject, OnInit } from '@angular/core';
+import { Component, HostListener, inject, OnDestroy, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { ShoppingListDataService } from './services/shopping-list-data.service';
@@ -30,9 +30,68 @@ export class ShoppingList implements OnInit {
   newItemAmountTypeId: number | null = null;
   newItemName = '';
   newItemAmount: number | null = null;
+  suggestionApplied = false;
+  private categoryTouched = false;
+  private unitTouched = false;
+  private suggestionTimer: ReturnType<typeof setTimeout> | null = null;
 
   ngOnInit(): void {
     this.data.ensureConnected();
+  }
+
+  ngOnDestroy(): void {
+    this.clearSuggestionTimer();
+  }
+
+  onNewItemNameChange(): void {
+    this.clearSuggestionTimer();
+    this.suggestionTimer = setTimeout(() => this.applyItemSuggestion(), 300);
+  }
+
+  onNewItemCategoryChange(): void {
+    this.categoryTouched = true;
+  }
+
+  onNewItemUnitChange(): void {
+    this.unitTouched = true;
+  }
+
+  private applyItemSuggestion(): void {
+    if (this.editingShoppingItem !== null || this.categoryTouched || this.unitTouched) {
+      return;
+    }
+    const suggestion = this.data.findItemSuggestion(this.newItemName);
+    if (suggestion === null) {
+      return;
+    }
+    let changed = false;
+    const cats = this.data.categories();
+    const catIdx = cats.findIndex(c => this.data.getCategoryKeyForItem(c) === suggestion.itemCategoryId);
+    if (catIdx >= 0 && catIdx !== this.newItemCategoryIndex) {
+      this.newItemCategoryIndex = catIdx;
+      changed = true;
+    }
+    if (suggestion.itemAmountTypeId !== this.newItemAmountTypeId) {
+      this.newItemAmountTypeId = suggestion.itemAmountTypeId;
+      changed = true;
+    }
+    if (changed) {
+      this.suggestionApplied = true;
+    }
+  }
+
+  private resetItemSuggestionState(): void {
+    this.clearSuggestionTimer();
+    this.suggestionApplied = false;
+    this.categoryTouched = false;
+    this.unitTouched = false;
+  }
+
+  private clearSuggestionTimer(): void {
+    if (this.suggestionTimer !== null) {
+      clearTimeout(this.suggestionTimer);
+      this.suggestionTimer = null;
+    }
   }
 
   moveCategoryUp(index: number): void {
@@ -132,6 +191,7 @@ export class ShoppingList implements OnInit {
   }
 
   openNewItemDialog(category: Category): void {
+    this.resetItemSuggestionState();
     this.editingShoppingItem = null;
     const cats = this.data.categories();
     const idx = cats.findIndex(
@@ -149,6 +209,7 @@ export class ShoppingList implements OnInit {
   }
 
   openEditItemDialog(item: ShoppingItem): void {
+    this.resetItemSuggestionState();
     this.editingShoppingItem = item;
     const catKey = item.itemCategoryId;
     const cats = this.data.categories();
@@ -163,6 +224,7 @@ export class ShoppingList implements OnInit {
   }
 
   closeNewItemDialog(): void {
+    this.resetItemSuggestionState();
     this.newItemDialogOpen = false;
     this.editingShoppingItem = null;
     this.newItemName = '';

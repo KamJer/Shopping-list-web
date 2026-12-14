@@ -239,4 +239,36 @@ export class ShoppingListDataService {
     this.ws.sendPutShoppingItem(item, this.tokenService.getUserName());
     return false;
   }
+
+  /**
+   * Podpowiedź kategorii i jednostki na podstawie istniejącego przedmiotu o tej samej
+   * znormalizowanej nazwie (dokładnie ta sama reguła co w mergeOrAddShoppingItem:
+   * trim + toLowerCase). Przy wielu trafieniach wygrywa rekord z najnowszym savedTime.
+   * Zwraca null, gdy nazwa jest pusta albo gdy pasujący przedmiot ma kategorię lub
+   * jednostkę, które już nie istnieją na liście (wtedy szukamy dalej po kandydatach).
+   */
+  findItemSuggestion(name: string): { itemCategoryId: number; itemAmountTypeId: number } | null {
+    const normalized = name.trim().toLowerCase();
+    if (!normalized) {
+      return null;
+    }
+    const candidates = this.state.shoppingItems()
+      .filter(i => !i.deleted && i.itemName.trim().toLowerCase() === normalized)
+      .sort((a, b) => (b.savedTime?.getTime() ?? 0) - (a.savedTime?.getTime() ?? 0));
+    for (const item of candidates) {
+      if (item.itemCategoryId == null || item.itemAmountTypeId == null) {
+        continue;
+      }
+      const categoryExists = this.state.categories().some(
+        c => this.state.getCategoryKeyForItem(c) === item.itemCategoryId
+      );
+      const unitExists = this.state.amountTypes().some(
+        u => this.state.getAmountTypeKey(u) === item.itemAmountTypeId
+      );
+      if (categoryExists && unitExists) {
+        return { itemCategoryId: item.itemCategoryId, itemAmountTypeId: item.itemAmountTypeId };
+      }
+    }
+    return null;
+  }
 }

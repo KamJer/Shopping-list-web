@@ -150,6 +150,7 @@
       class="dialog-input"
       type="text"
       [(ngModel)]="newItemName"
+      (ngModelChange)="onNewItemNameChange()"
       autocomplete="off"
       [appFocus]="newItemDialogOpen"
     />
@@ -169,6 +170,7 @@
       id="new-item-category"
       class="dialog-input dialog-select"
       [(ngModel)]="newItemCategoryIndex"
+      (ngModelChange)="onNewItemCategoryChange()"
     >
       <option *ngFor="let c of data.categories(); let idx = index" [ngValue]="idx">{{ c.categoryName }}</option>
     </select>
@@ -178,12 +180,14 @@
       id="new-item-amount-type"
       class="dialog-input dialog-select"
       [(ngModel)]="newItemAmountTypeId"
+      (ngModelChange)="onNewItemUnitChange()"
       [disabled]="data.amountTypes().length === 0"
     >
       <option [ngValue]="null" disabled>— wybierz —</option>
       <option *ngFor="let at of data.amountTypes()" [ngValue]="data.getAmountTypeKey(at)">{{ at.typeName }}</option>
     </select>
     <p *ngIf="data.amountTypes().length === 0" class="dialog-hint">Brak typów ilości — zsynchronizuj listę lub dodaj jednostki.</p>
+    <p *ngIf="suggestionApplied" class="dialog-hint">Kategoria i jednostka ustawione z poprzedniej pozycji o tej samej nazwie.</p>
 
     <div class="dialog-actions">
       <button type="button" class="dialog-btn dialog-btn--secondary" (click)="closeNewItemDialog()">Anuluj</button>

@@ -144,4 +144,69 @@ describe('ShoppingListDataService', () => {
       expect(sendPut).not.toHaveBeenCalled();
     });
   });
+
+  describe('findItemSuggestion', () => {
+    it('zwraca null dla pustej lub samych spacji', () => {
+      state.shoppingItems.set([item({ itemName: 'Mleko', itemCategoryId: 1, itemAmountTypeId: 2 })]);
+
+      expect(service.findItemSuggestion('')).toBeNull();
+      expect(service.findItemSuggestion('   ')).toBeNull();
+    });
+
+    it('znajduje przedmiot ignorując wielkość liter i spacje', () => {
+      state.shoppingItems.set([item({ itemName: 'Mleko', itemCategoryId: 1, itemAmountTypeId: 2 })]);
+      state.categories.set([{ categoryId: 1, categoryName: 'Nabiał', deleted: false, savedTime: null }]);
+      state.amountTypes.set([{ amountTypeId: 2, typeName: 'l', deleted: false, savedTime: null }]);
+
+      expect(service.findItemSuggestion('  MLEKO ')).toEqual({ itemCategoryId: 1, itemAmountTypeId: 2 });
+    });
+
+    it('ignoruje usunięte przedmioty', () => {
+      state.shoppingItems.set([item({ itemName: 'Mleko', itemCategoryId: 1, itemAmountTypeId: 2, deleted: true })]);
+
+      expect(service.findItemSuggestion('Mleko')).toBeNull();
+    });
+
+    it('przy wielu trafieniach wybiera rekord z najnowszym savedTime', () => {
+      const older = new Date('2026-01-01T00:00:00Z');
+      const newer = new Date('2026-06-01T00:00:00Z');
+      state.shoppingItems.set([
+        item({ itemName: 'Mleko', itemCategoryId: 1, itemAmountTypeId: 2, savedTime: newer }),
+        item({ itemName: 'mleko', itemCategoryId: 5, itemAmountTypeId: 6, savedTime: older })
+      ]);
+      state.categories.set([
+        { categoryId: 1, categoryName: 'Nabiał', deleted: false, savedTime: null },
+        { categoryId: 5, categoryName: 'Przetwory', deleted: false, savedTime: null }
+      ]);
+      state.amountTypes.set([
+        { amountTypeId: 2, typeName: 'l', deleted: false, savedTime: null },
+        { amountTypeId: 6, typeName: 'szt.', deleted: false, savedTime: null }
+      ]);
+
+      expect(service.findItemSuggestion('Mleko')).toEqual({ itemCategoryId: 1, itemAmountTypeId: 2 });
+    });
+
+    it('zwraca null, gdy kategoria przedmiotu już nie istnieje', () => {
+      state.shoppingItems.set([item({ itemName: 'Mleko', itemCategoryId: 1, itemAmountTypeId: 2 })]);
+      state.categories.set([]);
+
+      expect(service.findItemSuggestion('Mleko')).toBeNull();
+    });
+
+    it('pomija kandydata z nieistniejącą jednostką i bierze kolejny', () => {
+      const older = new Date('2026-01-01T00:00:00Z');
+      const newer = new Date('2026-06-01T00:00:00Z');
+      state.shoppingItems.set([
+        item({ itemName: 'Mleko', itemCategoryId: 1, itemAmountTypeId: 99, savedTime: newer }),
+        item({ itemName: 'mleko', itemCategoryId: 5, itemAmountTypeId: 6, savedTime: older })
+      ]);
+      state.categories.set([
+        { categoryId: 1, categoryName: 'Nabiał', deleted: false, savedTime: null },
+        { categoryId: 5, categoryName: 'Przetwory', deleted: false, savedTime: null }
+      ]);
+      state.amountTypes.set([{ amountTypeId: 6, typeName: 'szt.', deleted: false, savedTime: null }]);
+
+      expect(service.findItemSuggestion('Mleko')).toEqual({ itemCategoryId: 5, itemAmountTypeId: 6 });
+    });
+  });
 });
