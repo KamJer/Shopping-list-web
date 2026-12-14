@@ -10,10 +10,11 @@ Part of a microservice ecosystem including a backend, auth service, recipe servi
 - **Real-time sync** – WebSocket with custom framed protocol (CONNECT, SUBSCRIBE, MESSAGE); per-topic CRUD dispatching and pip-change notifications
 - **Units** – manage measurement units (add, edit, delete)
 - **Bought items** – view purchased items grouped by category, un-bought toggle, delete, Polish-locale sorting
-- **Recipes** – browse with pagination, search by name / ingredients (with maxMissing) / tags / "my recipes", detail view, full create/edit modal with tags, ingredients, steps, and public/private toggle
+- **Recipes** – browse with pagination, search by name / ingredients (with maxMissing) / tags (AND or OR logic) / "my recipes", detail view, full create/edit modal with tags, ingredients, steps, and public/private toggle
+- **Admin panel** – user management, recipe moderation (incl. unpublished recipes), and tag management (ADMIN-only routes)
 - **Notifications** – toast-style banner with auto-dismiss and 4 severity levels (error, warn, success, info)
 - **HTTPS support** – forwarded-headers interceptor prevents mixed-content issues behind reverse proxy
-- **Multi-tab sync** – token and username changes propagate across browser tabs
+- **Role-aware UI** – ADMIN / SUPER_ADMIN roles drive the `adminGuard` and admin-only actions
 
 ## Screenshots
 
@@ -106,12 +107,16 @@ The app communicates with three backend services via HTTP and WebSocket:
 | `/bought` | `Bought` | `authGuard` | Bought items history |
 | `/recipes` | `Recipes` | `authGuard` | Recipe list with search and create/edit |
 | `/recipes/:id` | `RecipeDetail` | `authGuard` | Recipe detail view |
+| `/admin` | `AdminDashboard` | `authGuard`, `adminGuard` | Admin dashboard |
+| `/admin/users` | `UserAdmin` | `authGuard`, `adminGuard` | User management |
+| `/admin/recipes` | `RecipeAdmin` | `authGuard`, `adminGuard` | Recipe moderation |
+| `/admin/tags` | `TagAdmin` | `authGuard`, `adminGuard` | Tag management |
 
 ## Authentication
 
 - **Login:** `POST /user/log` with `{ userName, password }` → receives JWT tokens
 - **Registration:** `POST /user/register` (same payload) → auto-login on success
-- **Token storage:** `localStorage` via `TokenService` with cross-tab `StorageEvent` sync
+- **Token storage:** access token kept **in memory only** (`TokenService`, no `localStorage`); the refresh token lives in an HttpOnly cookie set by the auth service
 - **Refresh:** `GET /user/refresh` (with credentials) on startup (`APP_INITIALIZER`) and on 401 (with deduplication and retry)
 - **Logout:** `GET /user/logout` → clears token, username, WebSocket, redirects to `/`
 
@@ -177,6 +182,15 @@ npm run build
 ```
 
 Output: `dist/ShoppingListWeb/browser/` (static files for nginx or similar).
+
+## Docker
+
+The repo includes a multi-stage `Dockerfile` (Node 22 build → `nginx:alpine` runtime, port 80). The bundled `nginx.conf` also reverse-proxies `/user`, `/recipe`, `/tags` and `/ws` to the backend services, so the container must run on the same Docker network as them — the simplest way is the root `docker-compose.yml` (repository root):
+
+```bash
+docker compose up -d --build   # builds all services, web on http://localhost:4200
+docker compose down
+```
 
 ## Testing
 
