@@ -1,0 +1,16 @@
+# syntax=docker/dockerfile:1
+
+# Dev server (ng serve) — do testów na serwerze, w sieci compose z usługami backendowymi.
+# Proxy do usług (shopping-sec / shopping-list / shopping-recipes) w proxy.conf.dev.json.
+FROM node:22-alpine
+WORKDIR /app
+
+# Dependency cache layer (rebuilt only when package files change)
+COPY package.json package-lock.json ./
+RUN npm ci
+
+COPY . .
+
+EXPOSE 4200
+
+CMD ["npx", "ng", "serve", "--proxy-config", "proxy.conf.dev.json", "--host", "0.0.0.0", "--port", "4200"]

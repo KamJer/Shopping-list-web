@@ -1,0 +1,23 @@
+{
+  "/user": {
+    "target": "http://shopping-sec:4443",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/recipe": {
+    "target": "http://shopping-recipes:6443",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/tags": {
+    "target": "http://shopping-recipes:6443",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/ws": {
+    "target": "ws://shopping-list:5443",
+    "ws": true,
+    "secure": false,
+    "changeOrigin": true
+  }
+}
