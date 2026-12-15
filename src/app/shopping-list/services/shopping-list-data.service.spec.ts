@@ -209,4 +209,54 @@ describe('ShoppingListDataService', () => {
       expect(service.findItemSuggestion('Mleko')).toEqual({ itemCategoryId: 5, itemAmountTypeId: 6 });
     });
   });
+
+  describe('findItemNameSuggestions', () => {
+    it('zwraca pustą listę dla pustego prefiksu', () => {
+      state.shoppingItems.set([item({ itemName: 'Mleko' })]);
+
+      expect(service.findItemNameSuggestions('')).toEqual([]);
+      expect(service.findItemNameSuggestions('   ')).toEqual([]);
+    });
+
+    it('dopasowuje prefiks ignorując wielkość liter i spacje', () => {
+      state.shoppingItems.set([
+        item({ itemName: 'Chleb żytni', savedTime: new Date('2026-06-02T00:00:00Z') }),
+        item({ itemName: 'Chleb razowy', savedTime: new Date('2026-06-01T00:00:00Z') }),
+        item({ itemName: 'Masło' })
+      ]);
+
+      expect(service.findItemNameSuggestions('  CHLEB ')).toEqual(['Chleb żytni', 'Chleb razowy']);
+    });
+
+    it('wyklucza dokładne trafienie oraz usunięte przedmioty', () => {
+      state.shoppingItems.set([
+        item({ itemName: 'Mleko' }),
+        item({ itemName: 'Mleko 2%', deleted: true }),
+        item({ itemName: 'Mleko tony' })
+      ]);
+
+      expect(service.findItemNameSuggestions('mleko')).toEqual(['Mleko tony']);
+    });
+
+    it('zwija duplikaty do najnowszego zapisu i sortuje malejąco po savedTime', () => {
+      const oldest = new Date('2026-01-01T00:00:00Z');
+      const middle = new Date('2026-03-01T00:00:00Z');
+      const newest = new Date('2026-06-01T00:00:00Z');
+      state.shoppingItems.set([
+        item({ itemName: 'MLEKO', savedTime: oldest }),
+        item({ itemName: 'Mleko', savedTime: middle }),
+        item({ itemName: 'Masło', savedTime: newest })
+      ]);
+
+      expect(service.findItemNameSuggestions('m')).toEqual(['Masło', 'Mleko']);
+    });
+
+    it('zwraca maksymalnie 8 wyników', () => {
+      state.shoppingItems.set(
+        Array.from({ length: 12 }, (_, i) => item({ itemName: `Produkt ${i}` }))
+      );
+
+      expect(service.findItemNameSuggestions('Produkt')).toHaveLength(8);
+    });
+  });
 });

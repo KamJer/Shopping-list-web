@@ -145,15 +145,28 @@
     <h3 id="new-item-title" class="dialog-title">{{ editingShoppingItem ? 'Edytuj pozycję' : 'Nowa pozycja' }}</h3>
 
     <label class="dialog-label" for="new-item-name">Nazwa produktu</label>
-    <input
-      id="new-item-name"
-      class="dialog-input"
-      type="text"
-      [(ngModel)]="newItemName"
-      (ngModelChange)="onNewItemNameChange()"
-      autocomplete="off"
-      [appFocus]="newItemDialogOpen"
-    />
+    <div class="name-input-wrapper">
+      <input
+        id="new-item-name"
+        class="dialog-input"
+        type="text"
+        [(ngModel)]="newItemName"
+        (ngModelChange)="onNewItemNameChange()"
+        (keydown)="onNewItemNameKeydown($event)"
+        autocomplete="off"
+        [appFocus]="newItemDialogOpen"
+      />
+      <ul *ngIf="nameSuggestionsOpen" class="name-suggestions" role="listbox">
+        <li
+          *ngFor="let suggestion of nameSuggestions; let i = index"
+          class="name-suggestion"
+          [class.name-suggestion--active]="i === nameSuggestionHighlighted"
+          role="option"
+          [attr.aria-selected]="i === nameSuggestionHighlighted"
+          (mousedown)="selectNameSuggestion(suggestion); $event.preventDefault()"
+        >{{ suggestion }}</li>
+      </ul>
+    </div>
 
     <label class="dialog-label" for="new-item-amount">Ilość</label>
     <input

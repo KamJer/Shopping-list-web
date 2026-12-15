@@ -31,6 +31,9 @@ export class ShoppingList implements OnInit {
   newItemName = '';
   newItemAmount: number | null = null;
   suggestionApplied = false;
+  nameSuggestions: string[] = [];
+  nameSuggestionsOpen = false;
+  nameSuggestionHighlighted = -1;
   private categoryTouched = false;
   private unitTouched = false;
   private suggestionTimer: ReturnType<typeof setTimeout> | null = null;
@@ -44,8 +47,60 @@ export class ShoppingList implements OnInit {
   }
 
   onNewItemNameChange(): void {
+    this.updateNameSuggestions();
     this.clearSuggestionTimer();
     this.suggestionTimer = setTimeout(() => this.applyItemSuggestion(), 300);
+  }
+
+  updateNameSuggestions(): void {
+    if (this.editingShoppingItem !== null) {
+      this.nameSuggestions = [];
+      this.nameSuggestionsOpen = false;
+      this.nameSuggestionHighlighted = -1;
+      return;
+    }
+    this.nameSuggestions = this.data.findItemNameSuggestions(this.newItemName);
+    this.nameSuggestionsOpen = this.nameSuggestions.length > 0;
+    this.nameSuggestionHighlighted = -1;
+  }
+
+  selectNameSuggestion(name: string): void {
+    this.newItemName = name;
+    this.nameSuggestionsOpen = false;
+    this.nameSuggestionHighlighted = -1;
+    this.clearSuggestionTimer();
+    this.applyItemSuggestion();
+  }
+
+  onNewItemNameKeydown(event: KeyboardEvent): void {
+    if (!this.nameSuggestionsOpen || this.nameSuggestions.length === 0) {
+      return;
+    }
+    switch (event.key) {
+      case 'ArrowDown':
+        event.preventDefault();
+        this.nameSuggestionHighlighted =
+          (this.nameSuggestionHighlighted + 1) % this.nameSuggestions.length;
+        break;
+      case 'ArrowUp':
+        event.preventDefault();
+        this.nameSuggestionHighlighted =
+          this.nameSuggestionHighlighted <= 0
+            ? this.nameSuggestions.length - 1
+            : this.nameSuggestionHighlighted - 1;
+        break;
+      case 'Enter':
+        if (this.nameSuggestionHighlighted >= 0) {
+          event.preventDefault();
+          this.selectNameSuggestion(this.nameSuggestions[this.nameSuggestionHighlighted]);
+        }
+        break;
+      case 'Escape':
+        event.preventDefault();
+        this.nameSuggestionsOpen = false;
+        this.nameSuggestionHighlighted = -1;
+        break;
+    }
   }
 
   onNewItemCategoryChange(): void {
@@ -85,6 +140,9 @@ export class ShoppingList implements OnInit {
     this.suggestionApplied = false;
     this.categoryTouched = false;
     this.unitTouched = false;
+    this.nameSuggestions = [];
+    this.nameSuggestionsOpen = false;
+    this.nameSuggestionHighlighted = -1;
   }
 
   private clearSuggestionTimer(): void {
@@ -143,6 +201,7 @@ export class ShoppingList implements OnInit {
   @HostListener('document:click')
   onDocumentClick(): void {
     this.closeCategoryMenu();
+    this.nameSuggestionsOpen = false;
   }
 
   toggleCategoryCollapsedFromMenu(category: Category): void {

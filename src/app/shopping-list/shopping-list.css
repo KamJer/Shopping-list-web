@@ -361,3 +361,36 @@
 .dialog-btn:hover:not(:disabled) {
   filter: brightness(0.97);
 }
+
+.name-input-wrapper {
+  position: relative;
+}
+
+.name-suggestions {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 10;
+  margin: 2px 0 0;
+  padding: 4px 0;
+  list-style: none;
+  background: #fff;
+  border: 1px solid #cfd5e1;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(26, 38, 58, 0.14);
+  max-height: 180px;
+  overflow-y: auto;
+}
+
+.name-suggestion {
+  padding: 8px 12px;
+  font-size: 0.95rem;
+  color: #2b2f36;
+  cursor: pointer;
+}
+
+.name-suggestion:hover,
+.name-suggestion--active {
+  background: #eef2f9;
+}

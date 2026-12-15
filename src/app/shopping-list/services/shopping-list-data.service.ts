@@ -271,4 +271,41 @@ export class ShoppingListDataService {
     }
     return null;
   }
+
+  /**
+   * Podpowiedzi nazw do autocomplete: istniejące, nienuszone przedmioty,
+   * których znormalizowana nazwa (trim + toLowerCase) zaczyna się od podanego
+   * prefiksu. Dokładne trafienia są pomijane (obsługuje je findItemSuggestion),
+   * duplikaty zwijane do nazwy z najnowszego zapisu, wyniki sortowane malejąco
+   * po savedTime i obcinane do 8.
+   */
+  findItemNameSuggestions(name: string): string[] {
+    const normalized = name.trim().toLowerCase();
+    if (!normalized) {
+      return [];
+    }
+    const seen = new Map<string, { displayName: string; savedTime: number }>();
+    for (const item of this.state.shoppingItems()) {
+      if (item.deleted) {
+        continue;
+      }
+      const displayName = item.itemName.trim();
+      if (!displayName) {
+        continue;
+      }
+      const key = displayName.toLowerCase();
+      if (!key.startsWith(normalized) || key === normalized) {
+        continue;
+      }
+      const savedTime = item.savedTime?.getTime() ?? 0;
+      const existing = seen.get(key);
+      if (existing === undefined || savedTime > existing.savedTime) {
+        seen.set(key, { displayName, savedTime });
+      }
+    }
+    return [...seen.values()]
+      .sort((a, b) => b.savedTime - a.savedTime)
+      .slice(0, 8)
+      .map(entry => entry.displayName);
+  }
 }
